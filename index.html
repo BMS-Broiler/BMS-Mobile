@@ -60,7 +60,7 @@
       await loadScript('./modules/bms-expedition-reports.js?v=2457-logistics-bru-bounty',30000);
       await loadScript('./modules/bms-admin.js?v=2455-bounty-fixed-tariff',30000);
       await loadScript('./modules/bms-rhpp-details.js?v=2404-rhpp-all-harvest-rows',30000);
-      await loadScript('./modules/bms-rhpp-users.js?v=2455-bounty-fixed-tariff',30000);
+      await loadScript('./modules/bms-rhpp-users.js?v=2466-admin-password-reset',30000);
       await loadScript('./modules/bms-dashboard-reports.js?v=2456-feed-stock-by-type',30000);
       await loadScript('./bms-start.js?v=2386-classic-restored',30000);
     }catch(error){
@@ -79,7 +79,7 @@ if('serviceWorker' in navigator){
     location.reload();
   });
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./sw.js?v=2465-driver-checkbox',{scope:'./'}).then(reg=>{
+    navigator.serviceWorker.register('./sw.js?v=2466-admin-password-reset',{scope:'./'}).then(reg=>{
       reg.update().catch(()=>{});
       if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{

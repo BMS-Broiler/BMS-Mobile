@@ -1,5 +1,5 @@
 const CACHE_PREFIX='bms-pwa-shell-';
-const CACHE_NAME=CACHE_PREFIX+'v2465-driver-checkbox';
+const CACHE_NAME=CACHE_PREFIX+'v2466-admin-password-reset';
 const SHELL=[
   './',
   './index.html',
@@ -20,7 +20,7 @@ const SHELL=[
   './modules/bms-expedition-reports.js?v=2457-logistics-bru-bounty',
   './modules/bms-admin.js?v=2455-bounty-fixed-tariff',
   './modules/bms-rhpp-details.js?v=2404-rhpp-all-harvest-rows',
-  './modules/bms-rhpp-users.js?v=2455-bounty-fixed-tariff',
+  './modules/bms-rhpp-users.js?v=2466-admin-password-reset',
   './modules/bms-dashboard-reports.js?v=2456-feed-stock-by-type',
   './bms-start.js?v=2386-classic-restored',
   './assets/bms_login_logo.jpg',

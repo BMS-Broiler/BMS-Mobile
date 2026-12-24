@@ -630,6 +630,7 @@ async function users(){
 
   const {data,error}=await db.rpc('admin_list_bms_users');
   const rows=data||[];
+  const currentUserId=session?.user?.id;
   const rolesList=['ADMIN','LOGISTIK','PPL','MARKETING','KEUANGAN','OWNER'];
 
   let html='<section class="panel"><h3>Master Pengguna</h3>'+
@@ -647,6 +648,7 @@ async function users(){
   html+='<section class="panel"><h3>Daftar Pengguna</h3><div class="tablewrap"><table id="usersMasterTable"><thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+
     rows.map(x=>'<tr><td>'+esc(x.full_name)+'</td><td>'+esc(x.email||'')+'</td><td>'+esc(x.role)+'</td><td>'+(x.active?'Aktif':'Nonaktif')+'</td><td>'+
       '<button type="button" data-edit-user="'+esc(x.user_id)+'">Edit</button> '+
+      (x.user_id!==currentUserId?'<button type="button" data-reset-user-password="'+esc(x.user_id)+'">Reset Password</button> ':'')+
       '<button type="button" data-toggle-user="'+esc(x.user_id)+'">'+(x.active?'Nonaktifkan':'Aktifkan')+'</button>'+
     '</td></tr>').join('')+
     '</tbody></table></div>'+(!rows.length?'<p>Belum ada pengguna.</p>':'')+'</section>';
@@ -660,6 +662,17 @@ async function users(){
       '<label>Status<select name="active"><option value="true">Aktif</option><option value="false">Nonaktif</option></select></label>'+
       '<button type="submit">Simpan Perubahan</button>'+
       '<button type="button" id="cancelUserEdit">Batal</button>'+
+    '</form></section>';
+
+  html+='<section class="panel" id="resetUserPasswordPanel" hidden><h3>Reset Password Pengguna</h3>'+
+    '<form id="resetUserPasswordForm" class="form-vertical">'+
+      '<input type="hidden" name="user_id">'+
+      '<label>Pengguna<input name="target_name" readonly></label>'+
+      '<label>Password Baru<div class="password-wrap"><input id="resetUserPassword1" name="password" type="password" autocomplete="new-password" minlength="8" required><button type="button" data-toggle-user-password="resetUserPassword1">Lihat</button></div></label>'+
+      '<label>Konfirmasi Password<div class="password-wrap"><input id="resetUserPassword2" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required><button type="button" data-toggle-user-password="resetUserPassword2">Lihat</button></div></label>'+
+      '<p class="muted">Hanya password yang berubah. Sampaikan password baru secara pribadi; pengguna dapat menggantinya melalui Profil.</p>'+
+      '<button type="submit" id="submitUserPasswordReset">Reset Password</button>'+
+      '<button type="button" id="cancelUserPasswordReset">Batal</button>'+
     '</form></section>';
 
   layout(html);
@@ -707,7 +720,9 @@ async function users(){
   document.getElementById('cancelUserEdit').onclick=()=>{panel.hidden=true;editForm.reset();};
 
   root.querySelectorAll('[data-edit-user]').forEach(btn=>btn.onclick=()=>{
+    if(resetPending)return;
     const x=rows.find(v=>v.user_id===btn.dataset.editUser);if(!x)return;
+    clearResetForm();resetPanel.hidden=true;
     editForm.elements.user_id.value=x.user_id;
     editForm.elements.name.value=x.full_name||'';
     editForm.elements.email.value=x.email||'';
@@ -716,6 +731,48 @@ async function users(){
     panel.hidden=false;
     panel.scrollIntoView({behavior:'smooth',block:'start'});
   });
+
+  const resetPanel=document.getElementById('resetUserPasswordPanel');
+  const resetForm=document.getElementById('resetUserPasswordForm');
+  const resetSubmit=document.getElementById('submitUserPasswordReset');
+  const resetCancel=document.getElementById('cancelUserPasswordReset');
+  let resetPending=false;
+  const clearResetForm=()=>{
+    resetForm.reset();
+    resetForm.querySelectorAll('[data-toggle-user-password]').forEach(btn=>{
+      document.getElementById(btn.dataset.toggleUserPassword).type='password';btn.textContent='Lihat';
+    });
+  };
+  resetCancel.onclick=()=>{if(!resetPending){clearResetForm();resetPanel.hidden=true;}};
+  root.querySelectorAll('[data-reset-user-password]').forEach(btn=>btn.onclick=()=>{
+    if(resetPending)return;
+    const x=rows.find(v=>v.user_id===btn.dataset.resetUserPassword);if(!x)return;
+    clearResetForm();panel.hidden=true;
+    resetForm.elements.user_id.value=x.user_id;
+    resetForm.elements.target_name.value=(x.full_name||'-')+' · '+(x.email||'');
+    resetPanel.hidden=false;resetPanel.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  resetForm.onsubmit=async ev=>{
+    ev.preventDefault();if(resetPending)return;
+    if(profile.role!=='ADMIN')return msg('Akses hanya untuk Administrator.');
+    const fd=new FormData(resetForm),p1=String(fd.get('password')||''),p2=String(fd.get('confirm_password')||'');
+    if(p1!==p2)return msg('Konfirmasi password tidak sama.');
+    if(p1.length<8||new TextEncoder().encode(p1).length>72)return msg('Password minimal 8 karakter dan maksimal 72 byte.');
+    const target=rows.find(v=>v.user_id===fd.get('user_id'));
+    if(!target||target.user_id===currentUserId)return msg('Pilih pengguna lain yang valid.');
+    resetPending=true;resetSubmit.disabled=true;resetCancel.disabled=true;
+    try{
+      const {data:fnData,error:fnError}=await db.functions.invoke('admin-reset-bms-password',{body:{user_id:target.user_id,password:p1}});
+      if(fnError||fnData?.ok!==true){
+        let detail=fnData?.error;
+        try{if(!detail&&fnError?.context?.json)detail=(await fnError.context.json())?.error;}catch{}
+        msg(detail||'Reset password gagal. Silakan coba lagi.');return;
+      }
+      clearResetForm();resetPanel.hidden=true;
+      msg('Password berhasil direset. Sampaikan password baru kepada pengguna secara pribadi.',true);
+    }catch{msg('Reset password gagal. Periksa koneksi dan coba lagi.');}
+    finally{resetPending=false;resetSubmit.disabled=false;resetCancel.disabled=false;}
+  };
 
   root.querySelectorAll('[data-toggle-user]').forEach(btn=>btn.onclick=async()=>{
     const x=rows.find(v=>v.user_id===btn.dataset.toggleUser);if(!x)return;
