@@ -31,7 +31,7 @@ jobs:
       - name: Commit generated icons
         run: |
           git config user.name "BMS Mobile"
-          git config user.email "blessingstore69@gmail.com"
+          git config user.email "bms.kemitraanbroiler@gmail.com"
           git add assets/bms_app_icon_180.png assets/bms_app_icon_192.png assets/bms_app_icon_512.png
           git diff --cached --quiet || git commit -m "PWA: generate PNG icons from supplied BMS icon"
           git push
