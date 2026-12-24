@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <filter id="blackToAlpha" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="
+        1 0 0 0 0
+        0 1 0 0 0
+        0 0 1 0 0
+        0.333 0.333 0.333 0 0"/>
+    </filter>
+    <clipPath id="clip"><rect width="512" height="512" rx="0"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <image href="./bms_login_logo.jpg"
+      x="0" y="90.25" width="512" height="331.5"
+      preserveAspectRatio="xMidYMid meet"
+      filter="url(#blackToAlpha)"/>
+  </g>
+</svg>

@@ -1,0 +1,98 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BMS Mobile</title><link rel="icon" type="image/x-icon" href="./assets/bms_favicon.ico?v=2386-classic-restored"><link rel="icon" type="image/png" sizes="32x32" href="./assets/bms_favicon_32.png?v=2386-classic-restored"><link rel="icon" type="image/png" sizes="192x192" href="./assets/bms_app_icon_192.png?v=6-original-20261001"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="BMS Mobile"><meta name="apple-touch-fullscreen" content="yes"><link rel="apple-touch-icon" sizes="180x180" href="./assets/bms_app_icon_180.png?v=6-original-20261001"><link rel="manifest" href="./manifest.webmanifest?v=6-original-20261001"><link rel="preconnect" href="https://mqqrfhwqgcpkjeaasdsr.supabase.co" crossorigin><link rel="stylesheet" href="./style.css?v=2465-driver-checkbox"><link rel="stylesheet" href="./mobile-form-responsive.css?v=2386-classic-restored"><link rel="stylesheet" href="./bms-typography.css?v=2393-barn-header"><link rel="stylesheet" href="./bms-performance.css?v=2394-admin-performance"></head>
+<body><div id="app"><main class="login"><h1>BMS Mitra Online</h1><p>Memuat aplikasi…</p></main></div>
+<script>
+(function(){
+  const app=document.getElementById('app');
+  const setStatus=(text,isError=false)=>{
+    if(!app)return;
+    app.innerHTML='<main class="login"><h1>BMS Mitra Online</h1><p'+(isError?' class="error"':'')+'>'+text+'</p></main>';
+  };
+  setStatus('Menyiapkan aplikasi…');
+  const loadScriptOnce=(src,timeoutMs)=>new Promise((resolve,reject)=>{
+    const s=document.createElement('script');
+    let done=false;
+    const timer=setTimeout(()=>{
+      if(done)return;
+      done=true;
+      s.remove();
+      reject(new Error('timeout '+src));
+    },timeoutMs);
+    s.src=src;
+    s.onload=()=>{
+      if(done)return;
+      done=true;
+      clearTimeout(timer);
+      resolve();
+    };
+    s.onerror=()=>{
+      if(done)return;
+      done=true;
+      clearTimeout(timer);
+      s.remove();
+      reject(new Error('gagal '+src));
+    };
+    document.head.appendChild(s);
+  });
+  const loadScript=async(src,timeoutMs=30000)=>{
+    try{
+      return await loadScriptOnce(src,timeoutMs);
+    }catch(firstError){
+      console.warn('Retry komponen aplikasi:',src,firstError);
+      await new Promise(resolve=>setTimeout(resolve,700));
+      const sep=src.includes('?')?'&':'?';
+      return loadScriptOnce(src+sep+'retry='+Date.now(),timeoutMs);
+    }
+  };
+  (async()=>{
+    try{
+      await loadScript('./vendor/supabase-2.57.0.js',30000);
+      await loadScript('./bms-data-config.js?v=2386-classic-restored',30000);
+      await loadScript('./bms-core.js?v=2402-rhpp-transaction-details',30000);
+      if(!window.supabase?.createClient)throw new Error('Supabase tidak tersedia');
+      await loadScript('./main-2321.js?v=2465-driver-checkbox',30000);
+      await loadScript('./modules/bms-master-logistics.js?v=2409-optional-shipping-sj',30000);
+      await loadScript('./modules/bms-production.js?v=2461-production-ip-filter',30000);
+      await loadScript('./modules/bms-finance.js?v=2465-driver-checkbox',30000);
+      await loadScript('./modules/bms-expedition-bru.js?v=2455-bounty-fixed-tariff',30000);
+      await loadScript('./modules/bms-inventory.js?v=2389-master-search',30000);
+      await loadScript('./modules/bms-performance.js?v=2394-admin-performance',30000);
+      await loadScript('./modules/bms-expedition-reports.js?v=2457-logistics-bru-bounty',30000);
+      await loadScript('./modules/bms-admin.js?v=2455-bounty-fixed-tariff',30000);
+      await loadScript('./modules/bms-rhpp-details.js?v=2404-rhpp-all-harvest-rows',30000);
+      await loadScript('./modules/bms-rhpp-users.js?v=2455-bounty-fixed-tariff',30000);
+      await loadScript('./modules/bms-dashboard-reports.js?v=2456-feed-stock-by-type',30000);
+      await loadScript('./bms-start.js?v=2386-classic-restored',30000);
+    }catch(error){
+      console.error(error);
+      setStatus('Gagal memuat komponen aplikasi. Periksa koneksi lalu muat ulang halaman.',true);
+    }
+  })();
+})();
+</script>
+<script>
+if('serviceWorker' in navigator){
+  let bmsSwReloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(bmsSwReloaded)return;
+    bmsSwReloaded=true;
+    location.reload();
+  });
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js?v=2465-driver-checkbox',{scope:'./'}).then(reg=>{
+      reg.update().catch(()=>{});
+      if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
+      reg.addEventListener('updatefound',()=>{
+        const worker=reg.installing;
+        if(!worker)return;
+        worker.addEventListener('statechange',()=>{
+          if(worker.state==='installed'&&navigator.serviceWorker.controller){
+            worker.postMessage({type:'SKIP_WAITING'});
+          }
+        });
+      });
+    }).catch(()=>{});
+  });
+}
+</script></body></html>
+<!-- CHECKPOINT CLEAN 2026-09-27 -->
