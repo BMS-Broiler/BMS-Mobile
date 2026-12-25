@@ -1,5 +1,5 @@
 const CACHE_PREFIX='bms-pwa-shell-';
-const CACHE_NAME=CACHE_PREFIX+'v2467-backup-password-6';
+const CACHE_NAME=CACHE_PREFIX+'v2468-backup-no-password-fix';
 const SHELL=[
   './',
   './index.html',
@@ -18,7 +18,7 @@ const SHELL=[
   './modules/bms-inventory.js?v=2389-master-search',
   './modules/bms-performance.js?v=2394-admin-performance',
   './modules/bms-expedition-reports.js?v=2457-logistics-bru-bounty',
-  './modules/bms-admin.js?v=2455-bounty-fixed-tariff',
+  './modules/bms-admin.js?v=2468-backup-no-password-fix',
   './modules/bms-rhpp-details.js?v=2404-rhpp-all-harvest-rows',
   './modules/bms-rhpp-users.js?v=2466-admin-password-reset',
   './modules/bms-dashboard-reports.js?v=2456-feed-stock-by-type',
