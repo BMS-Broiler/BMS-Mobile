@@ -334,8 +334,6 @@ async function adminDataArchivePage(){
   layout('<section class="panel"><h3>Arsip Data</h3><p class="muted">Seluruh tabel diambil dalam satu snapshot. Excel memiliki satu sheet per tabel. Backup pemulihan mencakup data dan akun. File JSON tanpa password berisi data sensitif; simpan di tempat aman dan jangan bagikan.</p><div class="inline-actions"><button type="button" id="exportAllDataBtn">Export Semua Data Excel</button><button type="button" id="exportAllBackupBtn">Simpan Backup Tanpa Password</button></div><p id="exportAllDataStatus" class="muted"></p></section>');
   const buttons=[document.getElementById('exportAllDataBtn'),document.getElementById('exportAllBackupBtn')],status=document.getElementById('exportAllDataStatus');
   const run=async kind=>{
-    const password=document.getElementById('archiveBackupPassword').value;
-    if(kind==='json'&&password.length<6)return msg('Password backup minimal 6 karakter.');
     buttons.forEach(b=>b.disabled=true);status.textContent='Mengambil snapshot seluruh data…';
     try{
       const {data:archive,error}=await db.rpc(kind==='json'?'bms_export_recovery_document':'bms_export_archive');if(error)throw error;
