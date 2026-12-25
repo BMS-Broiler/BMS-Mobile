@@ -72,25 +72,12 @@
 </script>
 <script>
 if('serviceWorker' in navigator){
-  let bmsSwReloaded=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(bmsSwReloaded)return;
-    bmsSwReloaded=true;
-    location.reload();
-  });
+  // Do not reload an active session when a new service worker takes control.
+  // The updated assets will be used on the next normal page navigation.
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js?v=2468-backup-no-password-fix',{scope:'./'}).then(reg=>{
       reg.update().catch(()=>{});
-      if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
-      reg.addEventListener('updatefound',()=>{
-        const worker=reg.installing;
-        if(!worker)return;
-        worker.addEventListener('statechange',()=>{
-          if(worker.state==='installed'&&navigator.serviceWorker.controller){
-            worker.postMessage({type:'SKIP_WAITING'});
-          }
-        });
-      });
+      // Allow updates to activate without forcing a reload of the open app.
     }).catch(()=>{});
   });
 }
