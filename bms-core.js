@@ -311,7 +311,7 @@
     return scope.crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations},input,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
   }
   async function encryptRecovery(document,password){
-    if(String(password).length<12)throw new Error('Password backup minimal 12 karakter.');
+    if(String(password).length<6)throw new Error('Password backup minimal 6 karakter.');
     const salt=scope.crypto.getRandomValues(new Uint8Array(16)),iv=scope.crypto.getRandomValues(new Uint8Array(12)),iterations=250000;
     const key=await backupKey(password,salt,iterations);
     const encrypted=await scope.crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:utf8.encode('BMS_FULL_RECOVERY_V1')},key,utf8.encode(JSON.stringify(document)));
