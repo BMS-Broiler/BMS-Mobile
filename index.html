@@ -13,14 +13,18 @@
 @keyframes bms-glow{from{opacity:.78}to{opacity:1;text-shadow:0 0 16px rgba(22,184,210,.35)}}
 @keyframes bms-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#app > .bms-loading-screen .bms-loading-spinner{animation:none}#app > .bms-loading-screen .bms-loading-track::before,#app > .bms-loading-screen h1{animation:none}}
+#bms-splash{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,#123449,#06131f 70%);color:#effcff;transition:opacity .65s ease,visibility .65s ease}#bms-splash.bms-splash-hide{opacity:0;visibility:hidden;pointer-events:none}#bms-splash .bms-loading-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;text-align:center;padding:24px;width:min(90vw,360px)}#bms-splash h1{margin:0;font-size:clamp(26px,7vw,34px);letter-spacing:2px;animation:bms-glow 2.2s ease-in-out infinite alternate}#bms-splash p{margin:0;color:#b7dce7;font-size:13px}#bms-splash .bms-loading-spinner{width:42px;height:42px;border:3px solid #294a5c;border-top-color:#37e3ed;border-radius:50%;animation:bms-spin 1s linear infinite}#bms-splash .bms-loading-track{width:min(260px,75vw);height:6px;background:#19384a;overflow:hidden;border-radius:99px}#bms-splash .bms-loading-track:before{content:"";display:block;width:38%;height:100%;border-radius:99px;background:linear-gradient(90deg,#16b8d2,#80f7ff);animation:bms-travel 1.35s ease-in-out infinite alternate}@media(prefers-reduced-motion:reduce){#bms-splash h1,#bms-splash .bms-loading-spinner,#bms-splash .bms-loading-track:before{animation:none}}
 </style></head>
-<body><div id="app"><main class="bms-loading-screen" role="status" aria-live="polite"><h1>BMS Mitra Online</h1><span class="bms-loading-spinner" aria-hidden="true"></span><span class="bms-loading-track" aria-hidden="true"></span><p>Memuat aplikasi…</p></main></div>
+<body><div id="bms-splash" role="status" aria-label="Menyiapkan BMS MOBILE"><main class="bms-loading-screen"><h1>BMS MOBILE</h1><span class="bms-loading-spinner" aria-hidden="true"></span><span class="bms-loading-track" aria-hidden="true"></span><p>Menyiapkan aplikasi…</p></main></div><div id="app"><main class="bms-loading-screen" role="status" aria-live="polite"><h1>BMS MOBILE</h1><span class="bms-loading-spinner" aria-hidden="true"></span><span class="bms-loading-track" aria-hidden="true"></span><p>Memuat aplikasi…</p></main></div>
 <script>
 (function(){
   const app=document.getElementById('app');
+  const splash=document.getElementById('bms-splash');
+  const splashStarted=Date.now();
+  const finishSplash=()=>{const wait=Math.max(0,8000-(Date.now()-splashStarted));setTimeout(()=>{if(!splash)return;splash.classList.add('bms-splash-hide');setTimeout(()=>splash.remove(),750)},wait)};
   const setStatus=(text,isError=false)=>{
     if(!app)return;
-    app.innerHTML='<main class="bms-loading-screen" role="status" aria-live="polite"><h1>BMS Mitra Online</h1>'+(isError?'':'<span class="bms-loading-spinner" aria-hidden="true"></span><span class="bms-loading-track" aria-hidden="true"></span>')+'<p'+(isError?' class="error"':'')+'>'+text+'</p></main>';
+    app.innerHTML='<main class="bms-loading-screen" role="status" aria-live="polite"><h1>BMS MOBILE</h1>'+(isError?'':'<span class="bms-loading-spinner" aria-hidden="true"></span><span class="bms-loading-track" aria-hidden="true"></span>')+'<p'+(isError?' class="error"':'')+'>'+text+'</p></main>';
   };
   setStatus('Menyiapkan aplikasi…');
   const loadScriptOnce=(src,timeoutMs)=>new Promise((resolve,reject)=>{
@@ -77,9 +81,11 @@
       await loadScript('./modules/bms-rhpp-users.js?v=2466-admin-password-reset',30000);
       await loadScript('./modules/bms-dashboard-reports.js?v=2456-feed-stock-by-type',30000);
       await loadScript('./bms-start.js?v=2386-classic-restored',30000);
+      finishSplash();
     }catch(error){
       console.error(error);
       setStatus('Gagal memuat komponen aplikasi. Periksa koneksi lalu muat ulang halaman.',true);
+      if(splash)splash.remove();
     }
   })();
 })();
