@@ -79,7 +79,7 @@ if('serviceWorker' in navigator){
     location.reload();
   });
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./sw.js?v=2466-admin-password-reset',{scope:'./'}).then(reg=>{
+    navigator.serviceWorker.register('./sw.js?v=2467-backup-password-6',{scope:'./'}).then(reg=>{
       reg.update().catch(()=>{});
       if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
