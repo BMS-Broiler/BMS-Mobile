@@ -331,7 +331,7 @@ async function adminUserActivityLogPage(){
 async function adminDataArchivePage(){
   if(!['ADMIN','OWNER'].includes(profile?.role))return layout('<section class="panel"><h3>Akses Dikunci</h3><p class="muted">Hanya Administrator dan Owner yang dapat melihat Arsip Data.</p></section>');
   if(profile?.role==='OWNER')return layout('<section class="panel"><h3>Arsip Data</h3><p class="muted">Mode Owner · baca saja. Menu tersedia untuk melihat fungsi arsip/recovery, tetapi export dan backup tetap khusus Administrator.</p><div class="owner-empty-ok">Backup/recovery dikelola Administrator. Tidak ada aksi perubahan untuk akun Owner.</div></section>');
-  layout('<section class="panel"><h3>Arsip Data</h3><p class="muted">Seluruh tabel diambil dalam satu snapshot. Excel memiliki satu sheet per tabel. Backup pemulihan mencakup data dan akun, disimpan terenkripsi.</p><label>Password backup<input id="archiveBackupPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Minimal 6 karakter"></label><p class="muted">Simpan password backup di tempat aman. File hanya dapat dibuka dengan password tersebut.</p><div class="inline-actions"><button type="button" id="exportAllDataBtn">Export Semua Data Excel</button><button type="button" id="exportAllBackupBtn">Simpan Backup Terenkripsi</button></div><p id="exportAllDataStatus" class="muted"></p></section>');
+  layout('<section class="panel"><h3>Arsip Data</h3><p class="muted">Seluruh tabel diambil dalam satu snapshot. Excel memiliki satu sheet per tabel. Backup pemulihan mencakup data dan akun. File JSON tanpa password berisi data sensitif; simpan di tempat aman dan jangan bagikan.</p><div class="inline-actions"><button type="button" id="exportAllDataBtn">Export Semua Data Excel</button><button type="button" id="exportAllBackupBtn">Simpan Backup Tanpa Password</button></div><p id="exportAllDataStatus" class="muted"></p></section>');
   const buttons=[document.getElementById('exportAllDataBtn'),document.getElementById('exportAllBackupBtn')],status=document.getElementById('exportAllDataStatus');
   const run=async kind=>{
     const password=document.getElementById('archiveBackupPassword').value;
@@ -342,7 +342,7 @@ async function adminDataArchivePage(){
       const names=Object.keys(archive.tables||{}).sort();
       if(names.length!==archive.table_count||names.some(n=>(archive.tables[n]||[]).length!==archive.row_counts[n]))throw new Error('Jumlah data tidak sesuai manifest backup.');
       const date=String(archive.generated_at).slice(0,10),base='BMS_SEMUA_DATA_'+date;
-      if(kind==='json'){status.textContent='Mengenkripsi backup pemulihan…';BMSCore.download(await BMSCore.encryptRecovery(archive,password),base+'.bmsbackup')}
+      if(kind==='json'){status.textContent='Menyiapkan backup tanpa password…';BMSCore.download(new Blob([JSON.stringify(archive)],{type:'application/json'}),base+'.bmsbackup.json')}
       else{
         const sheets=[{name:'BMS_MANIFEST',rows:[['Tabel','Jumlah baris','Checksum snapshot'],...names.map(n=>[n,archive.row_counts[n],archive.checksum])]}];
         for(const name of names){const rows=archive.tables[name],cols=[...new Set(rows.flatMap(r=>Object.keys(r)))];sheets.push({name,rows:[cols.length?cols:['Tidak ada data'],...rows.map(r=>cols.map(c=>r[c]))]})}
@@ -351,7 +351,7 @@ async function adminDataArchivePage(){
       status.textContent='Export selesai: '+names.length+' tabel, '+Object.values(archive.row_counts).reduce((a,b)=>a+Number(b),0)+' baris.';
       msg('Export seluruh data berhasil.',true);
     }catch(error){status.textContent='Export gagal: '+(error?.message||'tidak diketahui');msg(status.textContent)}
-    finally{if(kind==='json')document.getElementById('archiveBackupPassword').value='';buttons.forEach(b=>b.disabled=false)}
+    finally{buttons.forEach(b=>b.disabled=false)}
   };
   buttons[0].onclick=()=>run('excel');buttons[1].onclick=()=>run('json');
 }
