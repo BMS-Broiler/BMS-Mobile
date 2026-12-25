@@ -6,16 +6,21 @@
 #app > .bms-loading-screen h1{margin:0;font-size:clamp(21px,5vw,27px);line-height:1.25}
 #app > .bms-loading-screen p{margin:0;line-height:1.5}
 #app > .bms-loading-screen .bms-loading-spinner{width:30px;height:30px;border:3px solid #315163;border-top-color:#16b8d2;border-radius:50%;animation:bms-spin .8s linear infinite}
+#app > .bms-loading-screen .bms-loading-track{width:min(240px,75vw);height:5px;overflow:hidden;background:#19384a;border-radius:99px;margin-top:5px}
+#app > .bms-loading-screen .bms-loading-track::before{content:"";display:block;width:38%;height:100%;border-radius:99px;background:linear-gradient(90deg,#16b8d2,#80f7ff);box-shadow:0 0 12px #16b8d2;animation:bms-travel 1.35s ease-in-out infinite alternate}
+#app > .bms-loading-screen h1{animation:bms-glow 2.2s ease-in-out infinite alternate}
+@keyframes bms-travel{from{transform:translateX(-100%)}to{transform:translateX(265%)}}
+@keyframes bms-glow{from{opacity:.78}to{opacity:1;text-shadow:0 0 16px rgba(22,184,210,.35)}}
 @keyframes bms-spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#app > .bms-loading-screen .bms-loading-spinner{animation:none}}
+@media(prefers-reduced-motion:reduce){#app > .bms-loading-screen .bms-loading-spinner{animation:none}#app > .bms-loading-screen .bms-loading-track::before,#app > .bms-loading-screen h1{animation:none}}
 </style></head>
-<body><div id="app"><main class="bms-loading-screen" role="status" aria-live="polite"><h1>BMS Mitra Online</h1><span class="bms-loading-spinner" aria-hidden="true"></span><p>Memuat aplikasi…</p></main></div>
+<body><div id="app"><main class="bms-loading-screen" role="status" aria-live="polite"><h1>BMS Mitra Online</h1><span class="bms-loading-spinner" aria-hidden="true"></span><span class="bms-loading-track" aria-hidden="true"></span><p>Memuat aplikasi…</p></main></div>
 <script>
 (function(){
   const app=document.getElementById('app');
   const setStatus=(text,isError=false)=>{
     if(!app)return;
-    app.innerHTML='<main class="bms-loading-screen" role="status" aria-live="polite"><h1>BMS Mitra Online</h1>'+(isError?'':'<span class="bms-loading-spinner" aria-hidden="true"></span>')+'<p'+(isError?' class="error"':'')+'>'+text+'</p></main>';
+    app.innerHTML='<main class="bms-loading-screen" role="status" aria-live="polite"><h1>BMS Mitra Online</h1>'+(isError?'':'<span class="bms-loading-spinner" aria-hidden="true"></span><span class="bms-loading-track" aria-hidden="true"></span>')+'<p'+(isError?' class="error"':'')+'>'+text+'</p></main>';
   };
   setStatus('Menyiapkan aplikasi…');
   const loadScriptOnce=(src,timeoutMs)=>new Promise((resolve,reject)=>{
