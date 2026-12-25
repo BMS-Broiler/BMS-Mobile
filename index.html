@@ -1,12 +1,21 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BMS Mobile</title><link rel="icon" type="image/x-icon" href="./assets/bms_favicon.ico?v=2386-classic-restored"><link rel="icon" type="image/png" sizes="32x32" href="./assets/bms_favicon_32.png?v=2386-classic-restored"><link rel="icon" type="image/png" sizes="192x192" href="./assets/bms_app_icon_192.png?v=6-original-20261001"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="BMS Mobile"><meta name="apple-touch-fullscreen" content="yes"><link rel="apple-touch-icon" sizes="180x180" href="./assets/bms_app_icon_180.png?v=6-original-20261001"><link rel="manifest" href="./manifest.webmanifest?v=6-original-20261001"><link rel="preconnect" href="https://mqqrfhwqgcpkjeaasdsr.supabase.co" crossorigin><link rel="stylesheet" href="./style.css?v=2465-driver-checkbox"><link rel="stylesheet" href="./mobile-form-responsive.css?v=2386-classic-restored"><link rel="stylesheet" href="./bms-typography.css?v=2393-barn-header"><link rel="stylesheet" href="./bms-performance.css?v=2394-admin-performance"></head>
-<body><div id="app"><main class="login"><h1>BMS Mitra Online</h1><p>Memuat aplikasi…</p></main></div>
+<title>BMS Mobile</title><link rel="icon" type="image/x-icon" href="./assets/bms_favicon.ico?v=2386-classic-restored"><link rel="icon" type="image/png" sizes="32x32" href="./assets/bms_favicon_32.png?v=2386-classic-restored"><link rel="icon" type="image/png" sizes="192x192" href="./assets/bms_app_icon_192.png?v=6-original-20261001"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="BMS Mobile"><meta name="apple-touch-fullscreen" content="yes"><link rel="apple-touch-icon" sizes="180x180" href="./assets/bms_app_icon_180.png?v=6-original-20261001"><link rel="manifest" href="./manifest.webmanifest?v=6-original-20261001"><link rel="preconnect" href="https://mqqrfhwqgcpkjeaasdsr.supabase.co" crossorigin><link rel="stylesheet" href="./style.css?v=2465-driver-checkbox"><link rel="stylesheet" href="./mobile-form-responsive.css?v=2386-classic-restored"><link rel="stylesheet" href="./bms-typography.css?v=2393-barn-header"><link rel="stylesheet" href="./bms-performance.css?v=2394-admin-performance"><style>
+/* Startup screen only; does not affect the login form or dashboard. */
+#app:has(> .bms-loading-screen){min-height:100vh;min-height:100dvh;display:grid;place-items:center}
+#app > .bms-loading-screen{width:min(90vw,360px);max-width:360px;margin:0;padding:24px 18px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:transparent;border:0;box-shadow:none}
+#app > .bms-loading-screen h1{margin:0;font-size:clamp(21px,5vw,27px);line-height:1.25}
+#app > .bms-loading-screen p{margin:0;line-height:1.5}
+#app > .bms-loading-screen .bms-loading-spinner{width:30px;height:30px;border:3px solid #315163;border-top-color:#16b8d2;border-radius:50%;animation:bms-spin .8s linear infinite}
+@keyframes bms-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#app > .bms-loading-screen .bms-loading-spinner{animation:none}}
+</style></head>
+<body><div id="app"><main class="bms-loading-screen" role="status" aria-live="polite"><h1>BMS Mitra Online</h1><span class="bms-loading-spinner" aria-hidden="true"></span><p>Memuat aplikasi…</p></main></div>
 <script>
 (function(){
   const app=document.getElementById('app');
   const setStatus=(text,isError=false)=>{
     if(!app)return;
-    app.innerHTML='<main class="login"><h1>BMS Mitra Online</h1><p'+(isError?' class="error"':'')+'>'+text+'</p></main>';
+    app.innerHTML='<main class="bms-loading-screen" role="status" aria-live="polite"><h1>BMS Mitra Online</h1>'+(isError?'':'<span class="bms-loading-spinner" aria-hidden="true"></span>')+'<p'+(isError?' class="error"':'')+'>'+text+'</p></main>';
   };
   setStatus('Menyiapkan aplikasi…');
   const loadScriptOnce=(src,timeoutMs)=>new Promise((resolve,reject)=>{
