@@ -1,5 +1,5 @@
 const CACHE_PREFIX='bms-pwa-shell-';
-const CACHE_NAME=CACHE_PREFIX+'v2466-admin-password-reset';
+const CACHE_NAME=CACHE_PREFIX+'v2467-backup-password-6';
 const SHELL=[
   './',
   './index.html',
