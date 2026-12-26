@@ -399,7 +399,7 @@ async function recordingPplPage(){
       '<label>Catatan (opsional)<textarea name="notes" placeholder="Contoh: ayam aktif, litter kering"></textarea></label>'+
       '<label>Foto (opsional)<input type="file" name="photo" accept="image/*"></label>'+
       '<p class="muted">Foto dikompres otomatis sebelum disimpan · target sekitar 30 KB.</p>'+
-      '<div class="inline-actions"><button id="prodRecSave">Simpan Data Hari Ini</button><button type="button" id="prodRecCancel" style="display:none">Batal Edit</button></div>'+
+      '<div class="inline-actions"><button type="submit" id="prodRecSave">Simpan Data Hari Ini</button><button type="button" id="prodRecCancel" style="display:none">Batal Edit</button></div><p id="prodRecStatus" role="status" aria-live="polite" style="margin-top:10px;overflow-wrap:anywhere"></p>'+
     '</div></form></section>';
 
   const metricRows=[];
@@ -656,19 +656,33 @@ async function recordingPplPage(){
     }
   }
 
+  const recMessage=(message,ok=false)=>{
+    msg(message,ok);
+    const status=document.getElementById('prodRecStatus');
+    if(status){status.textContent=message;status.className=ok?'success':'error';}
+  };
+  f.addEventListener('invalid',e=>{
+    const label=e.target.closest('label')?.firstChild?.textContent?.trim()|| (e.target.hasAttribute('data-weight')?'Bobot sampel ayam':'Data recording');
+    const status=document.getElementById('prodRecStatus');
+    if(status){status.textContent=label+': '+(e.target.validationMessage||'Lengkapi nilai yang wajib diisi.');status.className='error';}
+  },true);
   f.onsubmit=async e=>{
     e.preventDefault();
-    const a=d.assignments.find(x=>x.id===f.assignment.value),ci=a&&d.chicks.find(x=>x.contract_assignment_id===a.id);if(!a||!ci||!feedEntries.length)return msg('Lengkapi kontrak, Chick-In dan minimal satu pakan.');
-    if(weights.some(x=>x<=0))return msg('Bobot sampel wajib diisi.');
-    if(weights.some(x=>x>10))return msg('Bobot sampel harus diisi dalam Kg. Contoh: 1.87 untuk 1.870 gram, bukan 1870.');
-    const feeds=feedEntries.map(v=>({item_id:v.item_id,quantity_units:prodNum(v.quantity_units)}));if(feeds.some(v=>!v.item_id||v.quantity_units<=0))return msg('Pilih jenis pakan dan isi jumlah lebih dari 0 untuk setiap baris.');if(new Set(feeds.map(v=>v.item_id)).size!==feeds.length)return msg('Jenis pakan yang sama tidak boleh dipilih dua kali.');
+    try{
+    syncWeightsFromDom();
+    feedRows.querySelectorAll('[data-feed-item]').forEach(el=>{feedEntries[Number(el.dataset.feedItem)].item_id=el.value;});
+    feedRows.querySelectorAll('[data-feed-units]').forEach(el=>{feedEntries[Number(el.dataset.feedUnits)].quantity_units=prodNum(el.value);});
+    const a=d.assignments.find(x=>x.id===f.assignment.value),ci=a&&d.chicks.find(x=>x.contract_assignment_id===a.id);if(!a||!ci||!feedEntries.length)return recMessage('Lengkapi kontrak, Chick-In dan minimal satu pakan.');
+    if(weights.some(x=>x<=0))return recMessage('Bobot sampel wajib diisi.');
+    if(weights.some(x=>x>10))return recMessage('Bobot sampel harus diisi dalam Kg. Contoh: 1.87 untuk 1.870 gram, bukan 1870.');
+    const feeds=feedEntries.map(v=>({item_id:v.item_id,quantity_units:prodNum(v.quantity_units)}));if(feeds.some(v=>!v.item_id||v.quantity_units<=0))return recMessage('Pilih jenis pakan dan isi jumlah lebih dari 0 untuk setiap baris.');if(new Set(feeds.map(v=>v.item_id)).size!==feeds.length)return recMessage('Jenis pakan yang sama tidak boleh dipilih dua kali.');
     const {data:latestStockRows,error:latestStockError}=await db.rpc('production_feed_stock',{p_contract_assignment_id:a.id});
-    if(latestStockError)return msg('Gagal mengecek stok pakan terbaru: '+latestStockError.message);
-    let currentFeedStock=latestStockRows||[];if(editingId){const old=await db.from('recording_feed_items').select('item_id,quantity_units').eq('recording_id',editingId);const oldRows=old.data||[];if(oldRows.length){oldRows.forEach(v=>{const st=currentFeedStock.find(x=>x.item_id===v.item_id);if(st)st.remaining_units=prodNum(st.remaining_units)+prodNum(v.quantity_units)})}else{const oldRec=recs.find(x=>x.id===editingId);if(oldRec?.feed_item_id){const st=currentFeedStock.find(x=>x.item_id===oldRec.feed_item_id);if(st)st.remaining_units=prodNum(st.remaining_units)+prodNum(oldRec.feed_quantity_units)}}}for(const v of feeds){const st=currentFeedStock.find(x=>x.item_id===v.item_id);if(!st||prodNum(st.remaining_units)<v.quantity_units){await refreshFeedStock();return msg('Stok tidak cukup untuk salah satu jenis pakan. Periksa sisa stok tiap jenis.')}}
+    if(latestStockError)return recMessage('Gagal mengecek stok pakan terbaru: '+latestStockError.message);
+    let currentFeedStock=latestStockRows||[];if(editingId){const old=await db.from('recording_feed_items').select('item_id,quantity_units').eq('recording_id',editingId);const oldRows=old.data||[];if(oldRows.length){oldRows.forEach(v=>{const st=currentFeedStock.find(x=>x.item_id===v.item_id);if(st)st.remaining_units=prodNum(st.remaining_units)+prodNum(v.quantity_units)})}else{const oldRec=recs.find(x=>x.id===editingId);if(oldRec?.feed_item_id){const st=currentFeedStock.find(x=>x.item_id===oldRec.feed_item_id);if(st)st.remaining_units=prodNum(st.remaining_units)+prodNum(oldRec.feed_quantity_units)}}}for(const v of feeds){const st=currentFeedStock.find(x=>x.item_id===v.item_id);if(!st||prodNum(st.remaining_units)<v.quantity_units){await refreshFeedStock();return recMessage('Stok tidak cukup untuk salah satu jenis pakan. Periksa sisa stok tiap jenis.')}}
     currentDay=editingId?editingDay:targetDayFor(a.id);
-    if(!editingId&&currentDay<1)return msg('Hari DOC datang adalah Hari 0. Recording Hari 1 baru dapat diisi mulai besok.');
+    if(!editingId&&currentDay<1)return recMessage('Hari DOC datang adalah Hari 0. Recording Hari 1 baru dapat diisi mulai besok.');
     if(!editingId&&recs.some(r=>r.contract_assignment_id===a.id&&prodNum(r.age_days)===currentDay)){
-      return msg('Recording Hari '+currentDay+' sudah diisi. Gunakan tombol Edit pada riwayat recording.');
+      return recMessage('Recording Hari '+currentDay+' sudah diisi. Gunakan tombol Edit pada riwayat recording.');
     }
     const wasEdit=!!editingId;
     let photo=editingId?(recs.find(x=>x.id===editingId)?.photo_data||null):null;
@@ -680,13 +694,30 @@ async function recordingPplPage(){
         photo=compressed.dataUrl;
       }catch(error){
         saveBtn.textContent=wasEdit?'Simpan Perubahan':'Simpan Data Hari Ini';
-        return msg(error.message||'Kompresi foto gagal.');
+        return recMessage(error.message||'Kompresi foto gagal.');
       }
     }
     const avg=weights.reduce((s,x)=>s+x,0)/weights.length;
-    const {error:saveError}=await db.rpc('save_recording_mixed_atomic',{p_id:editingId||null,p_assignment_id:a.id,p_barn_id:a.barn_id,p_recorded_on:prodDateAdd(ci.arrived_on,currentDay),p_age_days:currentDay,p_mortality:Math.trunc(prodNum(f.mortality.value)),p_culling:Math.trunc(prodNum(f.culling.value)),p_feed_items:feeds,p_sample_count:weights.length,p_sample_weight_total_kg:weights.reduce((sum,x)=>sum+x,0),p_notes:f.notes.value||null,p_photo_data:photo,p_weights:weights.map(weight_kg=>({weight_g:weight_kg*1000}))});
-    if(saveError)return msg(saveError.message);
-    await recordingPplPage();msg(wasEdit?'Recording PPL berhasil diperbarui.':'Recording PPL tersimpan dan performa dihitung otomatis.',true);
+    const {data:savedId,error:saveError}=await db.rpc('save_recording_mixed_atomic',{p_id:editingId||null,p_assignment_id:a.id,p_barn_id:a.barn_id,p_recorded_on:prodDateAdd(ci.arrived_on,currentDay),p_age_days:currentDay,p_mortality:Math.trunc(prodNum(f.mortality.value)),p_culling:Math.trunc(prodNum(f.culling.value)),p_feed_items:feeds,p_sample_count:weights.length,p_sample_weight_total_kg:weights.reduce((sum,x)=>sum+x,0),p_notes:f.notes.value||null,p_photo_data:photo,p_weights:weights.map(weight_kg=>({weight_g:weight_kg*1000}))});
+    if(saveError)return recMessage(saveError.message);
+    const savedMessage='Recording hari ke-'+currentDay+' ('+prodDateAdd(ci.arrived_on,currentDay)+') '+(wasEdit?'berhasil diperbarui.':'tersimpan.');
+    window.__pplRecordingAssignment=a.id;
+    window.__pplRecordingHistoryAssignment=a.id;
+    recMessage(savedMessage,true);
+    try{
+      const {data:confirmed,error:verifyError}=await db.from('recordings').select('id').eq('id',savedId).maybeSingle();
+      if(verifyError||!confirmed){
+        recMessage(savedMessage+' Riwayat belum dapat dikonfirmasi. Muat ulang sebelum mencoba simpan lagi.',true);
+        return;
+      }
+      await recordingPplPage();
+      recMessage(savedMessage+' Data telah dikonfirmasi di database.',true);
+    }catch(refreshError){
+      recMessage(savedMessage+' Gagal memuat ulang riwayat. Buka kembali menu Recording.',true);
+    }
+    }catch(error){
+      recMessage(error?.message||'Gagal menyimpan recording. Periksa koneksi dan coba kembali.');
+    }
   };
 }
 async function productionVisitPage(){
