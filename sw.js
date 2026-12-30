@@ -1,5 +1,5 @@
 const CACHE_PREFIX='bms-pwa-shell-';
-const CACHE_NAME=CACHE_PREFIX+'v2468-backup-no-password-fix';
+const CACHE_NAME=CACHE_PREFIX+'v2470-pokhpan-feed-prices';
 const SHELL=[
   './',
   './index.html',
@@ -11,7 +11,7 @@ const SHELL=[
   './bms-data-config.js?v=2386-classic-restored',
   './bms-core.js?v=2402-rhpp-transaction-details',
   './main-2321.js?v=2465-driver-checkbox',
-  './modules/bms-master-logistics.js?v=2409-optional-shipping-sj',
+  './modules/bms-master-logistics.js?v=2470-pokhpan-feed-prices',
   './modules/bms-production.js?v=2461-production-ip-filter',
   './modules/bms-finance.js?v=2465-driver-checkbox',
   './modules/bms-expedition-bru.js?v=2455-bounty-fixed-tariff',
