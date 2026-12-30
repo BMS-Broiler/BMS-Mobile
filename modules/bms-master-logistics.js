@@ -63,10 +63,11 @@ async function companyProfilePage(){
 
 async function contractMasterPage(){
   const can=roles.kontrak.includes(profile.role);
-  const [kr,pr,br]=await Promise.all([
+  const [kr,pr,br,feedItemsRes]=await Promise.all([
     db.from('contracts').select('*').is('cycle_id',null).order('contract_date',{ascending:false,nullsFirst:false}).order('number',{ascending:true}),
     db.from('contract_live_prices').select('*').order('min_weight_kg',{ascending:true}),
-    db.from('contract_bonuses').select('*').order('metric',{ascending:true}).order('min_value',{ascending:true})
+    db.from('contract_bonuses').select('*').order('metric',{ascending:true}).order('min_value',{ascending:true}),
+    db.from('items').select('code,name,kg_per_unit').eq('category','PAKAN')
   ]);
 
   const templates=kr.data||[];
@@ -91,6 +92,7 @@ async function contractMasterPage(){
       '<label>Template Performa<select name="performance_template_name" '+(contractLocked?'disabled':'')+'>'+
         '<option value="Performa Bounty" '+(selected?.performance_template_name==='Performa Bounty'?'selected':'')+'>Performa Bounty</option>'+
         '<option value="Performa BMS" '+(selected?.performance_template_name==='Performa BMS'?'selected':'')+'>Performa BMS</option>'+
+        '<option value="Performa Pokhpan" '+(selected?.performance_template_name==='Performa Pokhpan'?'selected':'')+'>Performa Pokhpan</option>'+
       '</select></label>'+
       '<label>Keterangan<textarea name="signed_reference" placeholder="Keterangan kontrak" '+(contractLocked?'readonly':'')+'>'+(selected?esc(selected.signed_reference||''):'')+'</textarea></label>'+
       '<div class="form-actions">'+
@@ -114,6 +116,10 @@ async function contractMasterPage(){
       '<label>PPN OVK (%)<input name="ovk_vat_percent" data-number="1" inputmode="decimal" value="'+(selected.ovk_vat_percent==null?'':fmtNumber(selected.ovk_vat_percent))+'"></label>'+
       '<button type="submit">Simpan Harga Sapronak</button>'+
     '</form>';
+  }
+  const feedVariants=Object.entries(selected?.parameters?.feed_item_prices_per_kg||{});
+  if(feedVariants.length){
+    html+='<h4>Harga Pakan per Jenis</h4><div class="tablewrap"><table><thead><tr><th>Pakan</th><th>Rp/kg</th><th>Rp/zak</th></tr></thead><tbody>'+feedVariants.map(([code,price])=>{const item=(feedItemsRes.data||[]).find(i=>i.code===code);return '<tr><td>'+esc(item?.name||code)+'</td><td>'+fmtNumber(price)+'</td><td>'+fmtNumber(Number(price)*Number(item?.kg_per_unit||50))+'</td></tr>'}).join('')+'</tbody></table></div>';
   }
   html+='</section>';
 
@@ -797,7 +803,7 @@ async function logisticsShippingPage(editId=null){
     db.from('logistics_shipments').select('*').order('shipment_date',{ascending:false}).order('created_at',{ascending:false}),
     db.from('logistics_shipment_items').select('*').order('created_at',{ascending:false}),
     db.from('logistics_contract_assignments').select('id,barn_id,master_contract_id,performance_template_name,active,created_at,cycle_type').order('created_at',{ascending:false}),
-    db.from('contracts').select('id,number,pre_starter_price,starter_price,finisher_price,doc_price,ovk_price_basis,ovk_price,ovk_vat_percent').is('cycle_id',null),
+    db.from('contracts').select('id,number,pre_starter_price,starter_price,finisher_price,doc_price,ovk_price_basis,ovk_price,ovk_vat_percent,parameters').is('cycle_id',null),
     db.from('company_profile').select('company_name,legal_name,logo_url,address,phone,email').eq('id',true).maybeSingle()
   ]);
 
@@ -1006,6 +1012,8 @@ async function logisticsShippingPage(editId=null){
     if(item.category==='PAKAN'){
       const kg=Number(item.kg_per_unit||50);
       const phase=String(item.feed_phase||'').trim().toLowerCase();
+      const itemOverride=Number(k.parameters?.feed_item_prices_per_kg?.[item.code]||0);
+      if(itemOverride>0&&kg>0)return itemOverride*kg;
       let perKg=0;
       if(phase.includes('pre'))perKg=Number(k.pre_starter_price||0);
       else if(phase.includes('fin'))perKg=Number(k.finisher_price||0);
