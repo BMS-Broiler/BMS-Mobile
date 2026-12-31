@@ -274,11 +274,14 @@ const actionButtonStart=(btn,label='Memproses...')=>{
   btn.dataset.bmsActionOriginal=btn.textContent||'Aksi';
   btn.disabled=true;
   btn.textContent=label;
+  bmsNotice(label,'loading');
   return true;
 };
 const actionButtonFinish=async(btn,ok=true,successLabel='Terhapus ✓',failureLabel='Gagal — coba lagi')=>{
   if(!btn)return;
   btn.textContent=ok?successLabel:failureLabel;
+  const existing=document.getElementById('bms-global-notice');
+  if(!existing||existing.dataset.kind==='loading')bmsNotice((ok?successLabel:failureLabel)||(ok?'Proses berhasil.':'Proses gagal.'),ok?'success':'error');
   await new Promise(resolve=>setTimeout(resolve,ok?850:1500));
   if(!ok){
     btn.disabled=false;
@@ -308,6 +311,7 @@ const applyPendingSubmitFeedback=()=>{
 const bmsNotice=(message,kind='error')=>{
   let el=document.getElementById('bms-global-notice');
   if(!el){el=document.createElement('div');el.id='bms-global-notice';el.setAttribute('role','alertdialog');el.setAttribute('aria-label','Notifikasi BMS');el.style.cssText='position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:20px';document.body.appendChild(el);}
+  el.dataset.kind=kind;
   el.replaceChildren();
   const panel=document.createElement('div');panel.style.cssText='width:min(100%,380px);box-sizing:border-box;background:white;color:#172b36;padding:24px;border-radius:16px;text-align:center;box-shadow:0 8px 35px #0004';
   const title=document.createElement('h3');title.textContent=({success:'Berhasil',error:'Gagal / Perhatian',warning:'Periksa Isian',loading:'Sedang Menyimpan…'})[kind];title.style.color=kind==='success'?'#16803c':kind==='loading'?'#087e95':'#b45309';
@@ -343,6 +347,7 @@ const releaseSubmitGuard=(form,feedback=null)=>{
       btn.removeAttribute('title');
     },feedback.ok?3000:3000);
   }else if(btn){
+    const notice=document.getElementById('bms-global-notice');if(notice?.dataset.kind==='loading')notice.remove();
     btn.disabled=false;
     submitButtonSet(btn,original);
     delete btn.dataset.bmsOriginalLabel;
@@ -379,6 +384,7 @@ document.addEventListener('submit',ev=>{
 window.addEventListener('unhandledrejection',ev=>{
   const form=window.__bmsSubmittingForm;
   if(form)releaseSubmitGuard(form,{ok:false,message:'Terjadi kesalahan saat menyimpan: '+(ev.reason?.message||'Periksa koneksi dan riwayat data.')});
+  else if(document.getElementById('bms-global-notice')?.dataset.kind==='loading')bmsNotice(ev.reason?.message||'Proses gagal. Periksa koneksi dan coba lagi.','error');
 });
 const msg=(s,ok=false)=>{
   const submitting=window.__bmsSubmittingForm;
