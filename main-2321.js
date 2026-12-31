@@ -305,9 +305,24 @@ const applyPendingSubmitFeedback=()=>{
   },fb.ok?3000:3000);
   window.__bmsPendingSubmitFeedback=null;
 };
+const bmsNotice=(message,kind='error')=>{
+  let el=document.getElementById('bms-global-notice');
+  if(!el){el=document.createElement('div');el.id='bms-global-notice';el.setAttribute('role','alertdialog');el.setAttribute('aria-label','Notifikasi BMS');el.style.cssText='position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:20px';document.body.appendChild(el);}
+  el.replaceChildren();
+  const panel=document.createElement('div');panel.style.cssText='width:min(100%,380px);box-sizing:border-box;background:white;color:#172b36;padding:24px;border-radius:16px;text-align:center;box-shadow:0 8px 35px #0004';
+  const title=document.createElement('h3');title.textContent=({success:'Berhasil',error:'Gagal / Perhatian',warning:'Periksa Isian',loading:'Sedang Menyimpan…'})[kind];title.style.color=kind==='success'?'#16803c':kind==='loading'?'#087e95':'#b45309';
+  const body=document.createElement('p');body.textContent=String(message||'');body.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';
+  panel.append(title,body);
+  const close=document.createElement('button');close.type='button';close.textContent=kind==='loading'?'Sembunyikan':'OK';close.onclick=()=>el.remove();panel.append(close);el.append(panel);
+};
+document.addEventListener('invalid',ev=>{
+  const field=ev.target;if(!field.form||submitGuardSkip(field.form))return;
+  bmsNotice((field.closest('label')?.textContent||field.name||'Isian').trim()+': '+field.validationMessage,'warning');
+},true);
 const releaseSubmitGuard=(form,feedback=null)=>{
   if(!form||form.dataset?.bmsSubmitting!=='1')return;
   form.dataset.bmsSubmitting='0';
+  if(feedback)bmsNotice(feedback.message||(feedback.ok?'Data berhasil disimpan.':'Data belum tersimpan.'),feedback.ok?'success':'error');
   const btn=form.__bmsSubmitButton;
   const original=btn?.dataset?.bmsOriginalLabel||'Simpan';
   if(btn&&feedback){
@@ -347,6 +362,7 @@ document.addEventListener('submit',ev=>{
   }
   form.dataset.bmsSubmitting='1';
   window.__bmsSubmittingForm=form;
+  bmsNotice('Mohon tunggu hasil penyimpanan.','loading');
   const btn=ev.submitter||form.querySelector('button[type="submit"],input[type="submit"],button:not([type])');
   if(btn){
     form.__bmsSubmitButton=btn;
@@ -360,9 +376,9 @@ document.addEventListener('submit',ev=>{
     }
   },60000);
 },true);
-window.addEventListener('unhandledrejection',()=>{
+window.addEventListener('unhandledrejection',ev=>{
   const form=window.__bmsSubmittingForm;
-  if(form)releaseSubmitGuard(form,{ok:false,message:'Terjadi kesalahan saat menyimpan.'});
+  if(form)releaseSubmitGuard(form,{ok:false,message:'Terjadi kesalahan saat menyimpan: '+(ev.reason?.message||'Periksa koneksi dan riwayat data.')});
 });
 const msg=(s,ok=false)=>{
   const submitting=window.__bmsSubmittingForm;
@@ -370,6 +386,7 @@ const msg=(s,ok=false)=>{
     releaseSubmitGuard(submitting,{ok,message:s});
     return;
   }
+  bmsNotice(s,ok?'success':'error');
   let e=document.getElementById('message');
   if(e){e.textContent=s;e.className=ok?'success':'error'}
 };
